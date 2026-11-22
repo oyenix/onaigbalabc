@@ -5,7 +5,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     database_url: str
-    supabase_jwt_secret: str
+    supabase_jwt_secret: str = ""  # only needed for legacy HS256 projects
     cors_origins: str = "http://localhost:3000"
 
     # Needed for admin-generated logins, password changes and file uploads.
