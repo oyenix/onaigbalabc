@@ -13,8 +13,25 @@ export function photoUrl(path: string | null | undefined): string | null {
 
 export function videoEmbedUrl(url: string | null | undefined): string | null {
   if (!url) return null;
-  const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/))([A-Za-z0-9_-]{11})/);
-  if (ytMatch) return `https://www.youtube-nocookie.com/embed/${ytMatch[1]}?rel=0`;
+  url = url.trim();
+
+  // YouTube: watch?v=, youtu.be/, embed/, shorts/, live/ (also m. and music.)
+  const yt = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([A-Za-z0-9_-]{11})/);
+  if (yt) return `https://www.youtube-nocookie.com/embed/${yt[1]}?rel=0`;
+
+  // Vimeo: vimeo.com/123456789 or player.vimeo.com/video/123456789
+  const vimeo = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (vimeo) return `https://player.vimeo.com/video/${vimeo[1]}`;
+
+  // Facebook video / fb.watch
+  if (/facebook\.com\/.+\/videos\/|facebook\.com\/watch|fb\.watch\//.test(url)) {
+    return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false`;
+  }
+
+  // Google Drive file (must be shared as "Anyone with the link")
+  const drive = url.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/);
+  if (drive) return `https://drive.google.com/file/d/${drive[1]}/preview`;
+
   return url;
 }
 

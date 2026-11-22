@@ -4,6 +4,7 @@ import type { Activity, MonthlyWord, Sermon, Announcement, Department, Member, A
 import { supabase, signIn, signOut, getToken, getTokenSync } from "@/lib/auth";
 import { adminApi, isVideoFile } from "@/lib/api";
 import { uploadFile } from "@/lib/upload";
+import VideoPlayer from "@/components/VideoPlayer";
 
 // ── Shared helpers ────────────────────────────────────────────
 
@@ -628,12 +629,21 @@ function MediaFields({ token, form, setForm, onBusy, onError }: {
         <FormField label="Video">
           {form.video_url && (
             <div className="mb-2">
-              {isVideoFile(form.video_url)
-                ? <video src={form.video_url} controls className="w-full rounded bg-black max-h-56" />
-                : <p className="text-xs text-gray-500 break-all">Current link: {form.video_url}</p>}
+              <div className="aspect-video w-full max-w-md rounded overflow-hidden bg-black">
+                <VideoPlayer url={form.video_url} title="Preview" />
+              </div>
               <button type="button" className="text-xs text-red-500 hover:underline mt-1" onClick={() => setForm((f: any) => ({ ...f, video_url: "" }))}>Remove video</button>
             </div>
           )}
+          <input
+            type="url"
+            disabled={busy}
+            placeholder="Paste a YouTube, Vimeo, Facebook or Google Drive link"
+            className="w-full rounded border border-rule px-3 py-2 text-sm mb-2"
+            value={isVideoFile(form.video_url) ? "" : (form.video_url ?? "")}
+            onChange={e => setForm((f: any) => ({ ...f, video_url: e.target.value.trim() }))}
+          />
+          <p className="text-xs text-gray-500 mb-1">…or upload a video file:</p>
           <input type="file" accept="video/*" disabled={busy} className="text-sm" onChange={e => upload("video_url", e.target.files?.[0])} />
           {progress.video_url != null && <p className="text-xs text-royal mt-1">Uploading… {progress.video_url}%</p>}
         </FormField>
