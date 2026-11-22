@@ -34,7 +34,10 @@ async def _my_member(conn, profile):
                   profile_photo_path, profile_photo_status, date_joined
              from church.members where profile_id = $1""", profile["id"])
     if not m:
-        raise HTTPException(404, "No member record is linked to this account")
+        raise HTTPException(
+            404,
+            "Your membership is awaiting approval. You'll be able to sign in here "
+            "once an admin approves your application.")
     return m
 
 

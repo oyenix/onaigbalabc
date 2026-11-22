@@ -66,6 +66,14 @@ async def set_auth_password(auth_user_id: str, password: str) -> None:
         raise HTTPException(400, f"Could not set password: {_error(resp)}")
 
 
+async def delete_auth_user(auth_user_id: str) -> None:
+    """Remove a Supabase Auth user (used when a self-registration is rejected)."""
+    async with httpx.AsyncClient(timeout=15) as c:
+        resp = await c.delete(f"{_base()}/auth/v1/admin/users/{auth_user_id}", headers=_headers())
+    if resp.status_code not in (200, 204, 404):
+        raise HTTPException(400, f"Could not remove login: {_error(resp)}")
+
+
 # ── Storage ───────────────────────────────────────────────────
 
 BUCKETS = {

@@ -9,6 +9,7 @@ from app.api.deps import require
 from app.core.db import get_conn
 from app.schemas.members import PhotoReviewIn
 from app.services import birthdays as bday
+from app.services import supabase_admin as sb
 from app.services.audit import audit
 from app.services.settings import church_today, get_settings
 
@@ -118,6 +119,21 @@ async def approve_registration(req_id: UUID, profile=Depends(require("registrati
                values ($1,$2,$3,$4, now())""",
             member["id"], p.get("allow_name", False), p.get("allow_photo", False),
             p.get("allow_date", False))
+
+        # Applicant created their own login at registration — link it now.
+        if p.get("auth_user_id"):
+            prof = await conn.fetchrow(
+                """insert into church.profiles (auth_user_id, display_name, email, role_id)
+                   values ($1::uuid, $2, $3, (select id from church.roles where name = 'member'))
+                   on conflict (auth_user_id) do update
+                     set display_name = excluded.display_name, email = excluded.email,
+                         status = 'active'
+                   returning id""",
+                p["auth_user_id"], p.get("preferred_display_name") or p["full_name"],
+                p.get("email"))
+            await conn.execute(
+                "update church.members set profile_id = $1 where id = $2", prof["id"], member["id"])
+
         await conn.execute(
             """update church.member_registration_requests set status='approved', reviewed_by=$2,
                       reviewed_at=now(), member_id=$3 where id=$1""",
@@ -129,11 +145,20 @@ async def approve_registration(req_id: UUID, profile=Depends(require("registrati
 @router.post("/admin/registrations/{req_id}/reject")
 async def reject_registration(req_id: UUID, profile=Depends(require("registrations:review")),
                               conn=Depends(get_conn)):
-    r = await conn.execute(
+    req = await conn.fetchrow(
         """update church.member_registration_requests set status='rejected', reviewed_by=$2,
-                  reviewed_at=now() where id=$1 and status='pending'""", req_id, profile["id"])
-    if r.endswith("0"):
+                  reviewed_at=now() where id=$1 and status='pending' returning payload""",
+        req_id, profile["id"])
+    if not req:
         raise HTTPException(404, "No pending registration with that id")
+    # Remove the login the applicant created, unless it already belongs to a member.
+    auth_uid = req["payload"].get("auth_user_id")
+    if auth_uid:
+        linked = await conn.fetchval(
+            """select 1 from church.members m join church.profiles p on p.id = m.profile_id
+                where p.auth_user_id = $1::uuid""", auth_uid)
+        if not linked:
+            await sb.delete_auth_user(auth_uid)
     await audit(conn, profile["id"], "registration.reject", "registration", req_id)
     return {"status": "rejected"}
 

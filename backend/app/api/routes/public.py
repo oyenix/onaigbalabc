@@ -11,6 +11,7 @@ from app.core.db import get_conn
 from app.schemas.birthdays import Celebrant
 from app.schemas.members import RegistrationIn
 from app.services import birthdays as bday
+from app.services import supabase_admin as sb
 from app.services.settings import PUBLIC_KEYS, church_today, get_settings
 
 # No prefix here — main.py mounts this at /api/public
@@ -403,9 +404,28 @@ async def submit_visitor(request: Request, body: VisitorIn, conn=Depends(get_con
 @router.post("/register", status_code=201)
 @limiter.limit("5/hour")
 async def register(request: Request, body: RegistrationIn, conn=Depends(get_conn)):
-    """Online registration lands in a pending queue for admin review."""
+    """Online registration lands in a pending queue for admin review.
+
+    If the applicant chose a password, their Supabase login is created now;
+    approval links it to the new member record, rejection deletes it."""
+    payload = body.model_dump(mode="json", exclude={"password"})
+
+    if body.password:
+        if not body.email:
+            raise HTTPException(422, "An email address is required to create a login.")
+        email = body.email.strip().lower()
+        taken = await conn.fetchval(
+            "select 1 from church.profiles where lower(email) = $1", email)
+        if taken:
+            raise HTTPException(409, "This email already has an account. Please sign in instead.")
+        try:
+            payload["auth_user_id"] = await sb.create_auth_user(email, body.password, body.full_name)
+        except HTTPException as e:
+            if "already" in str(e.detail).lower():
+                raise HTTPException(409, "This email already has an account. Please sign in instead.")
+            raise
+        payload["email"] = email
+
     await conn.execute(
-        "insert into church.member_registration_requests (payload) values ($1)",
-        body.model_dump(mode="json"),
-    )
+        "insert into church.member_registration_requests (payload) values ($1)", payload)
     return {"status": "pending"}

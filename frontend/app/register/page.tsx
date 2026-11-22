@@ -47,6 +47,13 @@ export default function RegisterPage() {
 
     const fd = new FormData(e.currentTarget);
 
+    const password = (fd.get("password") as string) ?? "";
+    if (password !== fd.get("confirm_password")) {
+      setErr("The two passwords do not match.");
+      setLoading(false);
+      return;
+    }
+
     // Build payload — send null for absent optional fields so Pydantic
     // doesn't have to infer anything; null is unambiguous for all str | None fields.
     const body: Record<string, unknown> = {
@@ -58,6 +65,7 @@ export default function RegisterPage() {
       allow_name: fd.get("allow_name") === "on",
       allow_photo: fd.get("allow_photo") === "on",
       allow_date: fd.get("allow_date") === "on",
+      password,
     };
 
     try {
@@ -103,8 +111,8 @@ export default function RegisterPage() {
               <p className="text-4xl mb-4">🙏</p>
               <h2 className="font-display text-2xl text-ink mb-2">Application Received!</h2>
               <p className="text-sm text-gray-500 max-w-xs mx-auto mb-6">
-                Thank you for registering. Our admin team will review your application
-                and reach out to you shortly.
+                Thank you for registering. Once an admin approves your application,
+                sign in to the member portal with the email and password you just chose.
               </p>
               <Link
                 href="/"
@@ -159,11 +167,12 @@ export default function RegisterPage() {
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-ink mb-1">
-                      Email Address
+                      Email Address <span className="text-red-500">*</span>
                     </label>
                     <input
                       name="email"
                       type="email"
+                      required
                       className={inp}
                       placeholder="you@example.com"
                     />
@@ -179,6 +188,43 @@ export default function RegisterPage() {
                     />
                   </div>
                 </div>
+
+                {/* Login */}
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-ink mb-1">
+                      Create Password <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      name="password"
+                      type="password"
+                      required
+                      minLength={8}
+                      maxLength={72}
+                      autoComplete="new-password"
+                      className={inp}
+                      placeholder="At least 8 characters"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-ink mb-1">
+                      Confirm Password <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      name="confirm_password"
+                      type="password"
+                      required
+                      minLength={8}
+                      maxLength={72}
+                      autoComplete="new-password"
+                      className={inp}
+                    />
+                  </div>
+                </div>
+                <p className="-mt-3 text-xs text-gray-500">
+                  You'll use your email and this password to sign in to the member portal
+                  after your application is approved.
+                </p>
 
                 {/* Date of birth */}
                 <div className="sm:w-1/2">
