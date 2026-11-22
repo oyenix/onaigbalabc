@@ -1,12 +1,15 @@
 import { isVideoFile, videoEmbedUrl } from "@/lib/api";
+import FacebookEmbed from "./FacebookEmbed";
 
 /** Plays an uploaded video file with <video>, or embeds a YouTube/Vimeo/Facebook/Drive link
- *  in an iframe. Links from other sites can't be embedded, so they get a "Watch video" button. */
+ *  in an iframe. Links from other sites can't be embedded, so they get a "Watch video" button.
+ *  Always fills its parent (the card sets the 16:9 shape); fullscreen enlarges it. */
 export default function VideoPlayer({ url, title, poster, className = "w-full h-full" }: {
   url: string; title: string; poster?: string | null; className?: string;
 }) {
   if (isVideoFile(url)) {
-    return <video src={url} controls preload="metadata" poster={poster ?? undefined} className={`${className} bg-black`} />;
+    return <video src={url} controls preload="metadata" poster={poster ?? undefined}
+                  className={`${className} bg-black object-contain`} />;
   }
 
   const embed = videoEmbedUrl(url);
@@ -21,8 +24,12 @@ export default function VideoPlayer({ url, title, poster, className = "w-full h-
     );
   }
 
+  if (embed.includes("facebook.com/plugins/video.php")) {
+    return <FacebookEmbed src={embed} title={title} className={className} />;
+  }
+
   return (
-    <iframe src={embed} title={title} className={className} loading="lazy" allowFullScreen
+    <iframe src={embed} title={title} className={`${className} block border-0`} loading="lazy" allowFullScreen
       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
       referrerPolicy="strict-origin-when-cross-origin" />
   );
