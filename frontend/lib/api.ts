@@ -23,8 +23,8 @@ export function videoEmbedUrl(url: string | null | undefined): string | null {
   const vimeo = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
   if (vimeo) return `https://player.vimeo.com/video/${vimeo[1]}`;
 
-  // Facebook video / fb.watch
-  if (/facebook\.com\/.+\/videos\/|facebook\.com\/watch|fb\.watch\//.test(url)) {
+  // Facebook: /videos/, /watch, /reel/, /share/v/, /share/r/, fb.watch — all go through the video plugin
+  if (/(^https?:\/\/)?([a-z]+\.)?(facebook\.com|fb\.watch)\//i.test(url)) {
     return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false`;
   }
 
