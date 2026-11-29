@@ -17,13 +17,13 @@ export const CHURCH = {
     year: "2027",
     english: {
       label: "Golden Verses",
-      text: "By this everyone will know that you are my disciples, if you love one another. (Therefore), how good and pleasant it is when God’s people live together in unity.",
-      ref: "(John 13:35; Psalm 133:1)",
+      text: "AS EVERY MAN HAD RECEIVED THE GIFT, EVEN SO MINISTER THE SAME ONE TO ANOTHER, AS GOOD STEWARDS OF THE MANIFOLD GRACE OF GOD. THESE ARE FOR THE PERFECTION OF THE SAINTS, FOR THE WORK OF MINISTRY AND FOR EDIFYING THE BODY OF CHRIST.",
+      ref: "(1 PETER 4:10; EPHESIANS 4:12)",
     },
     yoruba: {
       label: "Awon Ese Wura",
-      text: "Nipa eyi ni gbogbo eniyan yo fi mo pe omo eyin mi li eyin ise, nigba ti eyin ba ni ife si omonikeji yin. (Nitorinaa), kiyesii, o ti dara to, o si ti dun to fun awon ara lati ma jumo gbe ni irepo.",
-      ref: "(Johanu 13:35; Orin Dafidi 133:1)",
+      text: "BI OLUKULUKU TIRI EBUN GBA BEENI KI EMA SE IPINFUNNI RE LAARIN ARA YIN, BI IRIJU RERE TI ONIRURU OOREOFE OLORUN. EYI TO WA FUN ASEPE AWON ENIYAN MIMO, FUN ISE IRANSE ATI FUN IMUDAGBA ARA KRISTI. ",
+      ref: "(PETERU 4:10; EFEESU 4:12)",
     },
   },
 };
