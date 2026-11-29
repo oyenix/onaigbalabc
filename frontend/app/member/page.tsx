@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import SiteHeader from "@/components/SiteHeader";
 import { supabase, signIn, signOut, getToken, getTokenSync } from "@/lib/auth";
 import { memberApi } from "@/lib/api";
+import { uploadMemberPhoto } from "@/lib/upload";
 
 // ── Types ─────────────────────────────────────────────────────
 
@@ -57,11 +58,16 @@ function Toast({ msg, onDone }: { msg: string; onDone: () => void }) {
 
 // ── Login form ────────────────────────────────────────────────
 
-function MemberLogin({ onAuth }: { onAuth: (token: string) => void }) {
+function MemberLogin({ onAuth, error, attempt }: {
+  onAuth: (token: string) => void; error?: string; attempt?: number;
+}) {
   const [email, setEmail]     = useState("");
   const [pass, setPass]       = useState("");
   const [err, setErr]         = useState("");
   const [loading, setLoading] = useState(false);
+
+  // The profile check after sign-in failed (e.g. awaiting approval): show why and re-enable the form.
+  useEffect(() => { if (error) { setErr(error); setLoading(false); } }, [error, attempt]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -339,6 +345,57 @@ function EditRequestTab({ token }: { token: string }) {
 
 type Tab = "home" | "prefs" | "edit";
 
+// ── Profile photo upload ──────────────────────────────────────
+
+/** Member picks a photo → uploads to Storage → sent to admin for approval. */
+function PhotoUpload({ token, status, onDone }: {
+  token: string; status: string | null; onDone: (msg: string) => void;
+}) {
+  const [pct, setPct] = useState<number | null>(null);
+  const [err, setErr] = useState("");
+
+  async function pick(file: File | undefined) {
+    if (!file) return;
+    setErr(""); setPct(0);
+    try {
+      await uploadMemberPhoto(token, file, setPct);
+      onDone("Photo sent for approval. It will show once an admin approves it.");
+    } catch (e: any) {
+      setErr(e.message ?? "Upload failed.");
+    } finally {
+      setPct(null);
+    }
+  }
+
+  return (
+    <div className="rounded-lg border border-rule bg-mist/50 p-4 text-sm">
+      <p className="font-medium text-ink">Profile photo</p>
+      <p className="text-xs text-gray-500 mt-1 mb-3">
+        Upload a clear photo of your face. It helps us recognise you in church photos and is used
+        for your birthday post (if you allow it under Birthday Preferences). An admin approves it first.
+      </p>
+      {status === "pending" && (
+        <p className="mb-3 text-xs rounded bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2">
+          Your new photo is awaiting approval.
+        </p>
+      )}
+      {status === "rejected" && (
+        <p className="mb-3 text-xs rounded bg-red-50 border border-red-200 text-red-700 px-3 py-2">
+          Your last photo wasn&apos;t approved. Please try a different one.
+        </p>
+      )}
+      <label className={`inline-block rounded bg-navy text-white px-4 py-2 text-xs font-medium cursor-pointer
+                         ${pct != null ? "opacity-60 pointer-events-none" : ""}`}>
+        {pct != null ? `Uploading… ${pct}%` : "Upload photo"}
+        <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
+               onChange={e => { pick(e.target.files?.[0]); e.target.value = ""; }} />
+      </label>
+      <span className="ml-2 text-xs text-gray-400">JPG, PNG or WEBP, under 5 MB</span>
+      {err && <p className="mt-2 text-xs text-red-600">{err}</p>}
+    </div>
+  );
+}
+
 export default function MemberPortal() {
   const [tab, setTab]       = useState<Tab>("home");
   // Optimistic sync read — avoids the "Loading…" flash when a valid session
@@ -350,6 +407,8 @@ export default function MemberPortal() {
     syncToken ? "loading" : "login"   // still show "loading" briefly while loadMe runs
   );
   const [loadErr, setLoadErr] = useState("");
+  const [toast, setToast] = useState("");
+  const [attempt, setAttempt] = useState(0);
 
   // On mount: verify & refresh the session, then load profile data
   useEffect(() => {
@@ -374,6 +433,7 @@ export default function MemberPortal() {
   }, []);
 
   async function loadMe(t: string) {
+    setLoadErr("");
     try {
       const me = await memberApi(t).me();
       if (me?.detail) {
@@ -383,6 +443,7 @@ export default function MemberPortal() {
       setToken(t); setData(me); setAuthState("ok");
     } catch (e: any) {
       setLoadErr(e.message ?? "Could not load your profile.");
+      setAttempt(a => a + 1);
       setAuthState("login");
     }
   }
@@ -406,7 +467,7 @@ export default function MemberPortal() {
   }
 
   if (authState === "login") {
-    return <MemberLogin onAuth={handleAuth} />;
+    return <MemberLogin onAuth={handleAuth} error={loadErr} attempt={attempt} />;
   }
 
   if (!data) return null;
@@ -421,6 +482,7 @@ export default function MemberPortal() {
   return (
     <>
       <SiteHeader name="Ona-Igbala Baptist Church" />
+      {toast && <Toast msg={toast} onDone={() => setToast("")} />}
       <main className="bg-mist min-h-screen">
         <div className="mx-auto max-w-3xl px-4 py-10">
 
@@ -492,6 +554,8 @@ export default function MemberPortal() {
                   </span>
                 </div>
               </div>
+              <PhotoUpload token={token!} status={m.profile_photo_status}
+                onDone={msg => { setToast(msg); loadMe(token!); }} />
               <p className="text-xs text-gray-400 pt-2">
                 To change your profile details, use the "Request Edit" tab.
                 An admin will review and apply your changes.

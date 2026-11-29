@@ -21,8 +21,12 @@ class ProfileEditRequestIn(BaseModel):
     request_notes: str | None = None
 
 
+class PhotoSignIn(BaseModel):
+    filename: str = Field(min_length=1, max_length=200)
+
+
 class ChangePasswordIn(BaseModel):
-    new_password: str = Field(min_length=8, max_length=72)
+    new_password: str = Field(min_length=6, max_length=72)
 
 # No prefix here — main.py mounts this at /api/me
 router = APIRouter()
@@ -48,9 +52,13 @@ async def me(profile=Depends(current_profile), conn=Depends(get_conn)):
         "select * from church.birthday_preferences where member_id=$1", m["id"])
     must_change = await conn.fetchval(
         "select must_change_password from church.profiles where id=$1", profile["id"])
+    pending_photo = await conn.fetchval(
+        """select file_path from church.member_photo_submissions
+            where member_id=$1 and status='pending' order by submitted_at desc limit 1""", m["id"])
     return {"profile": {"display_name": profile["display_name"], "role": profile["role"],
                         "email": profile["email"], "must_change_password": bool(must_change)},
-            "member": dict(m), "birthday_preferences": dict(prefs) if prefs else None}
+            "member": dict(m), "birthday_preferences": dict(prefs) if prefs else None,
+            "pending_photo": pending_photo}
 
 
 @router.post("/change-password")
@@ -138,18 +146,32 @@ async def submit_edit_request(
     return dict(row)
 
 
+@router.post("/photo-upload/sign")
+async def sign_photo_upload(body: PhotoSignIn, profile=Depends(current_profile),
+                            conn=Depends(get_conn)):
+    """Step 1: get a one-time URL to upload a profile photo into members/<member id>/."""
+    m = await _my_member(conn, profile)
+    return await sb.sign_upload("member_photo", body.filename, folder=f"members/{m['id']}")
+
+
 @router.post("/photo-submissions", status_code=201)
 async def submit_photo(body: PhotoSubmissionIn, profile=Depends(current_profile),
                        conn=Depends(get_conn)):
-    """Client uploads the image to the private `member-photos` bucket first
-    (path must start with the member's id), then registers it here for review."""
+    """Step 2: after uploading, register the photo for admin review.
+    It only appears on the member's profile and birthday displays once approved."""
     m = await _my_member(conn, profile)
-    if not body.file_path.startswith(f"{m['id']}/"):
+    if not body.file_path.startswith(f"members/{m['id']}/"):
         raise HTTPException(422, "Photo path must be inside your own folder")
+    url = sb.public_url(sb.BUCKETS["member_photo"], body.file_path)
     async with conn.transaction():
+        # Only the newest pending photo matters — retire older pending ones.
+        await conn.execute(
+            """update church.member_photo_submissions
+                  set status='rejected', reviewed_at=now(), review_notes='Replaced by a newer photo'
+                where member_id=$1 and status='pending'""", m["id"])
         await conn.execute(
             """insert into church.member_photo_submissions (member_id, file_path, submitted_by)
-               values ($1,$2,$3)""", m["id"], body.file_path, profile["id"])
+               values ($1,$2,$3)""", m["id"], url, profile["id"])
         await conn.execute(
             "update church.members set profile_photo_status='pending' where id=$1 "
             "and profile_photo_path is null", m["id"])

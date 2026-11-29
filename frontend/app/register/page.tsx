@@ -4,6 +4,7 @@ import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import PageHeader from "@/components/PageHeader";
+import PasswordHint from "@/components/PasswordHint";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 
@@ -39,6 +40,7 @@ export default function RegisterPage() {
   const [step, setStep] = useState<"form" | "sent">("form");
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
+  const [pw, setPw] = useState("");
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -199,12 +201,15 @@ export default function RegisterPage() {
                       name="password"
                       type="password"
                       required
-                      minLength={8}
+                      minLength={6}
                       maxLength={72}
                       autoComplete="new-password"
                       className={inp}
-                      placeholder="At least 8 characters"
+                      placeholder="At least 6 characters"
+                      value={pw}
+                      onChange={e => setPw(e.target.value)}
                     />
+                    <PasswordHint password={pw} />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-ink mb-1">
@@ -214,7 +219,7 @@ export default function RegisterPage() {
                       name="confirm_password"
                       type="password"
                       required
-                      minLength={8}
+                      minLength={6}
                       maxLength={72}
                       autoComplete="new-password"
                       className={inp}

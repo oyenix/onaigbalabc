@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field
@@ -17,7 +17,7 @@ class RegistrationIn(BaseModel):
     allow_date: bool = False
     # Optional: applicant picks their own login password. It goes straight to
     # Supabase Auth and is never stored in the registration payload.
-    password: str | None = Field(None, min_length=8, max_length=72)
+    password: str | None = Field(None, min_length=6, max_length=72)
 
 
 class MemberCreate(BaseModel):
@@ -78,3 +78,7 @@ class MemberOut(BaseModel):
     # Role / login info
     role: str | None = None          # e.g. "secretary", "member", "pastor"
     has_login: bool = False          # True when a profiles row is linked
+    account_status: str | None = None  # login active / suspended
+    created_at: datetime | None = None
+    admin_notes: str | None = None   # sensitive
+    departments: list[str] = []      # only filled by GET /members/{id}

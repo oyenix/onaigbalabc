@@ -17,9 +17,10 @@ router = APIRouter()
 
 BASIC = (
     "id, member_number, full_name, preferred_display_name, membership_status, "
-    "profile_photo_path, profile_photo_status, date_joined, role, has_login"
+    "profile_photo_path, profile_photo_status, date_joined, role, has_login, account_status, "
+    "created_at"
 )
-SENSITIVE = BASIC + ", date_of_birth, phone, email, address"
+SENSITIVE = BASIC + ", date_of_birth, phone, email, address, admin_notes"
 
 
 def _cols(profile: dict) -> str:
@@ -42,11 +43,15 @@ async def list_members(
     rows = await conn.fetch(
         f"""select {_cols(profile)} from church.admin_members_with_role
              where ($1::text is null or full_name ilike '%'||$1||'%'
-                    or member_number ilike $1||'%')
+                    or member_number ilike $1||'%'
+                    or ($6::boolean and ltrim(regexp_replace($1, '[^0-9]', '', 'g'), '0') <> ''
+                        and regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g')
+                            like '%'||ltrim(regexp_replace($1, '[^0-9]', '', 'g'), '0')||'%'))
                and ($2::text is null or membership_status = $2)
                and ($3::int  is null or date_part('month', date_of_birth)::int = $3)
              order by full_name limit $4 offset $5""",
         q, status, birth_month, limit, offset,
+        has_perm(profile, "members:read_sensitive"),  # only search phones you may see
     )
     return [dict(r) for r in rows]
 
@@ -62,7 +67,11 @@ async def get_member(
     )
     if not row:
         raise HTTPException(404, "Member not found")
-    return dict(row)
+    depts = await conn.fetch(
+        """select d.name from church.member_departments md
+             join church.departments d on d.id = md.department_id
+            where md.member_id = $1 and md.status = 'active' order by d.name""", member_id)
+    return {**dict(row), "departments": [d["name"] for d in depts]}
 
 
 @router.post("", response_model=MemberOut, status_code=201)

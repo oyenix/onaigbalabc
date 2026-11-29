@@ -129,6 +129,135 @@ function CredentialsModal({ creds, onClose }: { creds: Creds; onClose: () => voi
   );
 }
 
+// ── Member details popup ──────────────────────────────────────
+
+const PREF_LABELS: [string, string][] = [
+  ["public_birthday_name_allowed", "Name on birthday board"],
+  ["public_photo_allowed", "Photo on birthday displays"],
+  ["public_birthday_date_allowed", "Birthday date shown publicly"],
+  ["announcement_design_allowed", "Birthday announcement design"],
+  ["gallery_photo_allowed", "Included in gallery birthday boards"],
+];
+
+function fmtDate(d: string | null | undefined, withYear = true) {
+  if (!d) return "—";
+  const [y, m, day] = d.slice(0, 10).split("-").map(Number);
+  return new Date(y, m - 1, day).toLocaleDateString("en-GB",
+    withYear ? { day: "numeric", month: "long", year: "numeric" } : { day: "numeric", month: "long" });
+}
+
+function MemberDetailModal({ token, memberId, onClose, onEdit, onLogin }: {
+  token: string; memberId: string; onClose: () => void;
+  onEdit: (m: any) => void; onLogin: (m: any) => void;
+}) {
+  const api = adminApi(token);
+  const [m, setM] = useState<any | null>(null);
+  const [prefs, setPrefs] = useState<any | null>(null);
+  const [err, setErr] = useState("");
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const [member, p] = await Promise.all([api.getMember(memberId), api.memberBirthdayPrefs(memberId).catch(() => null)]);
+        setM(member); setPrefs(p);
+      } catch (e: any) { setErr(e.message ?? "Could not load member."); }
+    })();
+  }, [memberId]);
+
+  const Row = ({ label, value }: { label: string; value: React.ReactNode }) => (
+    <div>
+      <dt className="text-xs text-gray-500">{label}</dt>
+      <dd className="text-sm text-ink font-medium break-words">{value || "—"}</dd>
+    </div>
+  );
+
+  return (
+    <div className="fixed inset-0 z-40 bg-black/40 grid place-items-center p-4" onClick={onClose}>
+      <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+        {!m ? (
+          <p className="p-10 text-center text-gray-400">{err || "Loading…"}</p>
+        ) : (
+          <>
+            <div className="flex gap-5 items-center p-6 border-b border-rule">
+              {m.profile_photo_path
+                ? <a href={m.profile_photo_path} target="_blank" rel="noopener noreferrer">
+                    <img src={m.profile_photo_path} alt="" className="w-24 h-24 rounded-full object-cover border border-rule" />
+                  </a>
+                : <div className="w-24 h-24 rounded-full bg-mist border border-rule grid place-items-center text-3xl font-display text-gray-400">
+                    {(m.preferred_display_name ?? m.full_name).charAt(0)}
+                  </div>}
+              <div className="flex-1 min-w-0">
+                <p className="font-display text-2xl text-ink">{m.full_name}</p>
+                {m.preferred_display_name && <p className="text-sm text-gray-500">“{m.preferred_display_name}”</p>}
+                <p className="text-xs text-gray-400 font-mono mt-1">{m.member_number}</p>
+              </div>
+              <button onClick={onClose} className="self-start text-gray-400 hover:text-ink text-xl leading-none">×</button>
+            </div>
+
+            <div className="p-6 space-y-6">
+              <section>
+                <h4 className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-3">Personal</h4>
+                <dl className="grid sm:grid-cols-2 gap-4">
+                  <Row label="Email" value={m.email} />
+                  <Row label="Phone" value={m.phone} />
+                  <Row label="Date of birth" value={fmtDate(m.date_of_birth)} />
+                  <Row label="Address" value={m.address} />
+                </dl>
+              </section>
+
+              <section>
+                <h4 className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-3">Membership</h4>
+                <dl className="grid sm:grid-cols-2 gap-4">
+                  <Row label="Status" value={m.membership_status} />
+                  <Row label="Date joined" value={fmtDate(m.date_joined)} />
+                  <Row label="Departments" value={m.departments?.length ? m.departments.join(", ") : null} />
+                  <Row label="Profile photo" value={m.profile_photo_status} />
+                  <Row label="Record created" value={fmtDate(m.created_at)} />
+                </dl>
+              </section>
+
+              <section>
+                <h4 className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-3">Login</h4>
+                <dl className="grid sm:grid-cols-2 gap-4">
+                  <Row label="Has login" value={m.has_login ? "Yes" : "No"} />
+                  <Row label="Role" value={m.has_login ? m.role : null} />
+                  <Row label="Account" value={m.has_login ? m.account_status : null} />
+                </dl>
+              </section>
+
+              <section>
+                <h4 className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-3">Birthday preferences</h4>
+                {prefs ? (
+                  <ul className="grid sm:grid-cols-2 gap-2 text-sm">
+                    {PREF_LABELS.map(([k, label]) => (
+                      <li key={k} className="flex items-center gap-2">
+                        <span className={prefs[k] ? "text-green-600" : "text-gray-300"}>{prefs[k] ? "✓" : "✗"}</span>
+                        <span className={prefs[k] ? "text-ink" : "text-gray-400"}>{label}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="text-sm text-gray-400">No consent recorded yet.</p>}
+              </section>
+
+              {m.admin_notes && (
+                <section>
+                  <h4 className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2">Admin notes</h4>
+                  <p className="text-sm text-ink whitespace-pre-line">{m.admin_notes}</p>
+                </section>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-3 px-6 py-4 border-t border-rule bg-mist/40">
+              <button className={btn.ghost} onClick={() => onLogin(m)}>{m.has_login ? "Reset password" : "Create login"}</button>
+              <button className={btn.primary} onClick={() => onEdit(m)}>Edit</button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // ── Members ───────────────────────────────────────────────────
 
 function MembersPanel({ token }: { token: string }) {
@@ -137,6 +266,7 @@ function MembersPanel({ token }: { token: string }) {
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<any | null>(null);
+  const [viewing, setViewing] = useState<string | null>(null);
   const [form, setForm] = useState<any>({});
   const [toast, setToast] = useState("");
   const [tab, setTab] = useState<"list" | "add">("list");
@@ -159,20 +289,35 @@ function MembersPanel({ token }: { token: string }) {
 
   const filtered = members.filter(m =>
     m.full_name?.toLowerCase().includes(q.toLowerCase()) ||
-    m.member_number?.includes(q)
+    m.member_number?.includes(q) ||
+    (q.replace(/\D/g, "").replace(/^0+/, "") !== "" &&
+      m.phone?.replace(/\D/g, "").includes(q.replace(/\D/g, "").replace(/^0+/, "")))
   );
 
-  function openEdit(m: any) { setEditing(m); setForm({ ...m }); }
+  async function openEdit(m: any) {
+    setViewing(null);
+    let full = m;
+    try { full = await api.getMember(m.id); } catch { /* fall back to list row */ }
+    setEditing(full);
+    setForm({ ...full, date_of_birth: full.date_of_birth ?? "", date_joined: full.date_joined ?? "" });
+  }
 
   async function save() {
+    const clean = (v: any) => (typeof v === "string" && v.trim() === "" ? null : v);
     try {
       await api.updateMember(editing.id, {
         full_name: form.full_name,
-        preferred_display_name: form.preferred_display_name,
+        preferred_display_name: clean(form.preferred_display_name),
         membership_status: form.membership_status,
+        phone: clean(form.phone),
+        email: clean(form.email),
+        address: clean(form.address),
+        date_of_birth: clean(form.date_of_birth),
+        date_joined: clean(form.date_joined),
+        admin_notes: clean(form.admin_notes),
       });
       setEditing(null); setToast("Member updated."); load();
-    } catch { setToast("Failed to update."); }
+    } catch (err: any) { setToast(err.message ?? "Failed to update."); }
   }
 
   /** Create (or reset) a login with a generated password and show it to the admin. */
@@ -224,6 +369,10 @@ function MembersPanel({ token }: { token: string }) {
     <div>
       {toast && <Toast msg={toast} onDone={() => setToast("")} />}
       {creds && <CredentialsModal creds={creds} onClose={() => setCreds(null)} />}
+      {viewing && (
+        <MemberDetailModal token={token} memberId={viewing} onClose={() => setViewing(null)}
+          onEdit={openEdit} onLogin={m => { setViewing(null); makeLogin(m); }} />
+      )}
       <div className="flex items-center justify-between mb-4">
         <h2 className="font-display text-2xl text-ink">Members</h2>
         {tab === "list" && <span className="text-sm text-gray-400">{members.length} records</span>}
@@ -240,21 +389,27 @@ function MembersPanel({ token }: { token: string }) {
       {tab === "list" && (
         <>
           <div className="flex gap-2 mb-4">
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search by name or member number…" className={`${inp} flex-1`} />
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search by name, member number or phone…" className={`${inp} flex-1`} />
             <button onClick={load} className={btn.primary}>Search</button>
           </div>
           {editing && (
             <div className="fixed inset-0 z-40 bg-black/40 grid place-items-center p-4">
-              <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6">
+              <div className="bg-white rounded-xl shadow-xl w-full max-w-xl p-6 max-h-[90vh] overflow-y-auto">
                 <h3 className="font-display text-lg text-ink mb-4">Edit Member</h3>
-                <div className="grid gap-4">
-                  <FormField label="Full Name *"><input className={inp} value={form.full_name ?? ""} onChange={e => setForm({...form, full_name: e.target.value})} /></FormField>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="sm:col-span-2"><FormField label="Full Name *"><input className={inp} value={form.full_name ?? ""} onChange={e => setForm({...form, full_name: e.target.value})} /></FormField></div>
                   <FormField label="Display Name"><input className={inp} value={form.preferred_display_name ?? ""} onChange={e => setForm({...form, preferred_display_name: e.target.value})} /></FormField>
                   <FormField label="Status">
                     <select className={`${inp} bg-white`} value={form.membership_status ?? "active"} onChange={e => setForm({...form, membership_status: e.target.value})}>
                       {["active","pending","inactive","transferred","deceased"].map(s => <option key={s} value={s}>{s}</option>)}
                     </select>
                   </FormField>
+                  <FormField label="Phone"><input type="tel" className={inp} value={form.phone ?? ""} onChange={e => setForm({...form, phone: e.target.value})} /></FormField>
+                  <FormField label="Email"><input type="email" className={inp} value={form.email ?? ""} onChange={e => setForm({...form, email: e.target.value})} /></FormField>
+                  <FormField label="Date of Birth"><input type="date" className={inp} value={form.date_of_birth ?? ""} onChange={e => setForm({...form, date_of_birth: e.target.value})} /></FormField>
+                  <FormField label="Date Joined"><input type="date" className={inp} value={form.date_joined ?? ""} onChange={e => setForm({...form, date_joined: e.target.value})} /></FormField>
+                  <div className="sm:col-span-2"><FormField label="Address"><input className={inp} value={form.address ?? ""} onChange={e => setForm({...form, address: e.target.value})} /></FormField></div>
+                  <div className="sm:col-span-2"><FormField label="Admin Notes (private)"><textarea rows={3} className={inp} value={form.admin_notes ?? ""} onChange={e => setForm({...form, admin_notes: e.target.value})} /></FormField></div>
                 </div>
                 <div className="flex justify-end gap-3 mt-5">
                   <button className={btn.ghost} onClick={() => setEditing(null)}>Cancel</button>
@@ -270,14 +425,14 @@ function MembersPanel({ token }: { token: string }) {
                   <tr>
                     <th className="px-4 py-3 text-left">Member #</th>
                     <th className="px-4 py-3 text-left">Name</th>
-                    <th className="px-4 py-3 text-left hidden md:table-cell">Display Name</th>
+                    <th className="px-4 py-3 text-left hidden md:table-cell">Phone</th>
                     <th className="px-4 py-3 text-left">Status</th>
                     <th className="px-4 py-3 text-left"></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-rule">
                   {filtered.map(m => (
-                    <tr key={m.id} className="hover:bg-mist/50">
+                    <tr key={m.id} className="hover:bg-mist/50 cursor-pointer" onClick={() => setViewing(m.id)} title="View details">
                       <td className="px-4 py-3 font-mono text-xs text-gray-500">{m.member_number}</td>
                       <td className="px-4 py-3 font-medium text-ink">
                         <div className="flex items-center gap-2">
@@ -287,9 +442,9 @@ function MembersPanel({ token }: { token: string }) {
                           {m.full_name}
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-gray-600 hidden md:table-cell">{m.preferred_display_name}</td>
+                      <td className="px-4 py-3 text-gray-600 hidden md:table-cell whitespace-nowrap">{m.phone ?? "—"}</td>
                       <td className="px-4 py-3"><Badge label={m.membership_status} colour={STATUS_BADGE[m.membership_status] ?? "bg-gray-100 text-gray-500"} /></td>
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td className="px-4 py-3 whitespace-nowrap" onClick={e => e.stopPropagation()}>
                         <button onClick={() => openEdit(m)} className="text-xs text-royal hover:underline mr-3">Edit</button>
                         <button onClick={() => makeLogin(m)} disabled={loginBusy === m.id} className="text-xs text-ember hover:underline disabled:opacity-50">
                           {loginBusy === m.id ? "…" : m.has_login ? "Reset password" : "Create login"}

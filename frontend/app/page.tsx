@@ -4,6 +4,7 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import Hero from "@/components/Hero";
 import WatchwordBand from "@/components/WatchwordBand";
+import GoldenVerses from "@/components/GoldenVerses";
 import TodayCelebrants from "@/components/TodayCelebrants";
 import BirthdayCarousel from "@/components/BirthdayCarousel";
 import MonthlyBirthdays from "@/components/MonthlyBirthdays";
@@ -94,6 +95,9 @@ export default function HomePage() {
 
         {/* WatchwordBand is static — renders immediately */}
         <WatchwordBand />
+
+        {/* Golden verses (English + Yoruba), static */}
+        <GoldenVerses />
 
         {/* Today's celebrants */}
         <Suspense fallback={<SectionSkeleton h="h-20" />}>

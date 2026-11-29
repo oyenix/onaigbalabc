@@ -156,6 +156,15 @@ export function memberApi(token: string) {
     }) =>
       me("/edit-request", { method: "POST", body: JSON.stringify(data) }).then(json),
 
+    /** Get a one-time URL to upload a profile photo */
+    signPhotoUpload: (filename: string) =>
+      me("/photo-upload/sign", { method: "POST", body: JSON.stringify({ filename }) })
+        .then(json) as Promise<{ bucket: string; path: string; token: string; public_url: string }>,
+
+    /** Submit an uploaded profile photo for admin approval */
+    submitPhoto: (file_path: string) =>
+      me("/photo-submissions", { method: "POST", body: JSON.stringify({ file_path }) }).then(json),
+
     /** Replace the current (e.g. admin-generated) password */
     changePassword: (new_password: string) =>
       me("/change-password", { method: "POST", body: JSON.stringify({ new_password }) }).then(json),
@@ -179,6 +188,10 @@ export function adminApi(token: string) {
 
     getMember: (id: string) =>
       adm(`/members/${id}`).then(json),
+
+    /** Birthday display consent for one member (404 → none recorded yet) */
+    memberBirthdayPrefs: (id: string) =>
+      adm(`/members/${id}/birthday-preferences`).then(r => (r.status === 404 ? null : json(r))),
 
     createMember: (data: {
       full_name: string;

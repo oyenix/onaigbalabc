@@ -1,7 +1,8 @@
 "use client";
-import { adminApi } from "./api";
+import { adminApi, memberApi } from "./api";
 
 type Kind = "gallery" | "thumbnail" | "video";
+type Signed = { bucket: string; path: string; token: string; public_url: string };
 
 /**
  * Upload a file straight from the browser to Supabase Storage.
@@ -15,10 +16,33 @@ export async function uploadFile(
   onProgress?: (percent: number) => void,
 ): Promise<string> {
   const signed = await adminApi(token).signUpload(kind, file.name);
+  await putSigned(signed, file, onProgress);
+  return signed.public_url;
+}
+
+/**
+ * Member uploads their own profile photo, then submits it for admin approval.
+ * Max 5 MB, images only.
+ */
+export async function uploadMemberPhoto(
+  token: string,
+  file: File,
+  onProgress?: (percent: number) => void,
+): Promise<void> {
+  if (!file.type.startsWith("image/")) throw new Error("Please choose an image file.");
+  if (file.size > 5 * 1024 * 1024) throw new Error("Photo is too large — please use one under 5 MB.");
+  const member = memberApi(token);
+  const signed = await member.signPhotoUpload(file.name);
+  await putSigned(signed, file, onProgress);
+  await member.submitPhoto(signed.path);
+}
+
+/** PUT the file to a one-time signed Supabase Storage URL. */
+function putSigned(signed: Signed, file: File, onProgress?: (percent: number) => void): Promise<void> {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!.replace(/\/$/, "");
   const url = `${supabaseUrl}/storage/v1/object/upload/sign/${signed.bucket}/${signed.path}?token=${signed.token}`;
 
-  await new Promise<void>((resolve, reject) => {
+  return new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", url);
     xhr.setRequestHeader("apikey", process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
@@ -36,6 +60,4 @@ export async function uploadFile(
     xhr.onerror = () => reject(new Error("Network error during upload"));
     xhr.send(file);
   });
-
-  return signed.public_url;
 }
