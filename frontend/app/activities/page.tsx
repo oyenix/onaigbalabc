@@ -103,45 +103,117 @@ const MONTHLY_PROGRAMME: MonthlyItem[] = [
   },
 ];
 
-type YearlyItem = { period: string; title: string; yoruba?: string; note?: string };
+// 2027 church calendar (from the printed calendar). Update each year.
+const CALENDAR_YEAR = 2027;
+type CalendarItem = { date: string; title: string; venue?: string };
+type CalendarMonth = { month: string; items: CalendarItem[] };
 
-const YEARLY_PROGRAMME: YearlyItem[] = [
-  {
-    period: "January",
-    title: "New Year Thanksgiving Service",
-    yoruba: "Isin Ire fun Odun Tuntun",
-  },
-  {
-    period: "March / April",
-    title: "Easter / Resurrection Sunday Service",
-    yoruba: "Isin Ajinde Kristi",
-  },
-  {
-    period: "Twice yearly",
-    title: "Family Enrichment Programme",
-    yoruba: "Imudarasi Igbeyawo",
-    note: "Dates announced via church bulletin",
-  },
-  {
-    period: "August",
-    title: "Annual Church Convention / Congress",
-    yoruba: "Apero Ijo Odun",
-  },
-  {
-    period: "October / November",
-    title: "Harvest & Thanksgiving",
-    yoruba: "Odun Ikore ati Ọpẹ",
-  },
-  {
-    period: "December",
-    title: "Carol Service / Christmas Celebration",
-    yoruba: "Isin Keresimesi",
-  },
-  {
-    period: "December 31",
-    title: "Watch Night / Cross-over Service",
-    yoruba: "Isin Oru Odun",
-  },
+const YEARLY_CALENDAR: CalendarMonth[] = [
+  { month: "January", items: [
+    { date: "01", title: "New Year Celebration" },
+    { date: "02", title: "New Year Thanksgiving" },
+    { date: "04–07", title: "Beginning the New Year Prayer & Fasting" },
+    { date: "08", title: "7-Hour of Glorification (IPL)" },
+    { date: "09", title: "Redeemers Association Meeting" },
+    { date: "20–21", title: "NBC General Workers Conference", venue: "Beulah" },
+    { date: "24", title: "WMU Focus Week" },
+    { date: "27", title: "Month End Prayer and Fasting" },
+    { date: "29–30", title: "OBC General Workers Retreat", venue: "Beulah" },
+  ]},
+  { month: "February", items: [
+    { date: "01", title: "Beginning the Month with the Lord Prayer" },
+    { date: "13", title: "OIBC Workers' Retreat" },
+    { date: "14", title: "MMU Emphasis Sunday / Lord's Prayer (Evening)" },
+    { date: "21", title: "Ruth Society Anniversary / OBC Mission Offering" },
+    { date: "23 Feb – 03 Mar", title: "S/S Annual Bible Study" },
+  ]},
+  { month: "March", items: [
+    { date: "01", title: "Beginning the Month with the Lord Prayer" },
+    { date: "06", title: "OIBC Ushers' Retreat" },
+    { date: "12", title: "OBC Wakati Iselogo (2:00pm – 5:00pm)", venue: "Beulah" },
+    { date: "14", title: "Home Mission Emphasis Sunday" },
+    { date: "21", title: "Church in Conference" },
+    { date: "26", title: "Good Friday" },
+    { date: "28", title: "Easter Sunday" },
+    { date: "29", title: "Easter Monday (Galilee)", venue: "Beulah" },
+  ]},
+  { month: "April", items: [
+    { date: "01", title: "Beginning the Month with the Lord Prayer" },
+    { date: "11–14", title: "Sunbeam Week / Revival" },
+    { date: "16–23", title: "NBC Annual Convention", venue: "BICC, Lagos" },
+    { date: "18", title: "Convention Sunday" },
+    { date: "25", title: "White Sunday" },
+    { date: "28", title: "Month End Prayer & Fasting" },
+  ]},
+  { month: "May", items: [
+    { date: "01", title: "Beginning the Month with the Lord Prayer" },
+    { date: "02", title: "MMU A-Day Prayer" },
+    { date: "09", title: "Mother's Day" },
+    { date: "09–12", title: "Christian Home Week" },
+    { date: "17–20", title: "OBC Pastors' Annual Retreat", venue: "Ede" },
+    { date: "23", title: "CED Emphasis Sunday / Lord's Supper (Evening)" },
+    { date: "26", title: "Month End Prayer & Fasting" },
+  ]},
+  { month: "June", items: [
+    { date: "01", title: "Beginning the Month with the Lord Prayer" },
+    { date: "06–12", title: "Youth Week" },
+    { date: "11", title: "OBC Wakati Iselogo (2:00pm – 5:00pm)", venue: "Beulah" },
+    { date: "14–16", title: "Special Family Revival" },
+    { date: "20", title: "Father's Day" },
+    { date: "27–30", title: "Mid-Year Prayer Revival" },
+  ]},
+  { month: "July", items: [
+    { date: "01", title: "Beginning the Month with the Lord Prayer" },
+    { date: "03", title: "Redeemers Association Meeting" },
+    { date: "04", title: "R.A. Week" },
+    { date: "07–09", title: "OIBC 25th Anniversary (Praise Prayer)" },
+    { date: "11", title: "OIBC 25th Anniversary Thanksgiving" },
+    { date: "18", title: "Health Week" },
+    { date: "25", title: "Lydia Week" },
+    { date: "28", title: "Month End Prayer & Fasting" },
+  ]},
+  { month: "August", items: [
+    { date: "01", title: "Beginning the Month with the Lord Prayer" },
+    { date: "08", title: "Special Renewal Service" },
+    { date: "10–14", title: "Church Pastor's Retirement Programme" },
+    { date: "15", title: "BSF Week" },
+    { date: "16–20", title: "MMU National Congress" },
+    { date: "21–25", title: "OBC Annual Conference-in-Session" },
+  ]},
+  { month: "September", items: [
+    { date: "01", title: "Beginning the Month with the Lord Prayer" },
+    { date: "05–08", title: "OIBCC Drama Week" },
+    { date: "10", title: "Wakati Iselogo (2:00pm – 5:00pm)", venue: "Beulah" },
+    { date: "12", title: "G.A. Coronation" },
+    { date: "13–16", title: "NBTS Ministers' Conference" },
+    { date: "19", title: "OIBC Songs of Service (Combined Choir)" },
+    { date: "22", title: "Month End Prayer and Fasting" },
+  ]},
+  { month: "October", items: [
+    { date: "01", title: "Beginning the Month with the Lord Prayer / National Day Service" },
+    { date: "02", title: "Redeemers Association Meeting" },
+    { date: "03", title: "Association Sunday" },
+    { date: "10", title: "Children Harvest Thanksgiving" },
+    { date: "18–23", title: "OBC Annual Stakeholders' Meeting", venue: "Different Zones" },
+    { date: "27", title: "Month End Prayer & Fasting" },
+  ]},
+  { month: "November", items: [
+    { date: "01", title: "Beginning the Month with the Lord Prayer" },
+    { date: "07", title: "Adult Harvest Thanksgiving" },
+    { date: "11–13", title: "Believers Conference", venue: "Beulah" },
+    { date: "14", title: "Spiritual Revival Service" },
+    { date: "21", title: "Fasting Enrichment Service" },
+    { date: "24", title: "Month End Prayer & Fasting" },
+  ]},
+  { month: "December", items: [
+    { date: "01", title: "Beginning the Month with the Lord Prayer" },
+    { date: "05", title: "OBC Carol (Evening)", venue: "Beulah" },
+    { date: "19", title: "OIBC Carol (Evening)" },
+    { date: "24", title: "Christmas Eve" },
+    { date: "25", title: "Christmas Day Celebration" },
+    { date: "27–30", title: "End of the Year Prayer & Fasting" },
+    { date: "31", title: "New Year's Eve" },
+  ]},
 ];
 
 // ── Day colour strip ─────────────────────────────────────────
@@ -176,7 +248,7 @@ export default function ActivitiesPage() {
       <main className="bg-mist min-h-screen">
         <PageHeader
           title="Church Programme"
-          sub="Our regular weekly and monthly activities. All are welcome."
+          sub="Our weekly and monthly activities and the yearly church calendar. All are welcome."
           max="max-w-4xl"
         />
 
@@ -246,31 +318,28 @@ export default function ActivitiesPage() {
 
           {/* ── Yearly tab ── */}
           {tab === "yearly" && (
-            <div className="space-y-3">
-              {YEARLY_PROGRAMME.map((item, i) => (
-                <div
-                  key={i}
-                  className="bg-white rounded-xl border border-rule px-5 py-4 flex gap-4 items-center shadow-sm"
-                >
-                  <div className="shrink-0 w-1 self-stretch rounded-full bg-ember" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-semibold text-ember uppercase tracking-wide mb-0.5">
-                      {item.period}
-                    </p>
-                    <p className="font-semibold text-ink">{item.title}</p>
-                    {item.yoruba && (
-                      <p className="text-xs text-gray-400 italic mt-0.5">{item.yoruba}</p>
-                    )}
-                    {item.note && (
-                      <p className="text-xs text-gray-400 mt-1">{item.note}</p>
-                    )}
+            <div className="space-y-4">
+              <h2 className="font-display text-xl text-ink">{CALENDAR_YEAR} Church Calendar</h2>
+              {YEARLY_CALENDAR.map(({ month, items }) => (
+                <div key={month} className="bg-white rounded-xl border border-rule overflow-hidden shadow-sm">
+                  <div className="px-5 py-3 font-bold text-sm tracking-wide uppercase bg-ember text-white">
+                    {month}
+                  </div>
+                  <div className="divide-y divide-rule">
+                    {items.map((item, i) => (
+                      <div key={i} className="flex items-center gap-4 px-5 py-3.5">
+                        <span className="shrink-0 w-28 text-sm font-mono text-gray-400">{item.date}</span>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-semibold text-ink text-sm">{item.title}</p>
+                          {item.venue && (
+                            <p className="text-xs text-gray-400 italic mt-0.5">@ {item.venue}</p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
               ))}
-
-              <p className="text-xs text-center text-gray-400 pt-4">
-                Exact dates are confirmed and announced at the start of each year.
-              </p>
             </div>
           )}
         </div>
